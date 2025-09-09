@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Thrive Tracker — Full App</title>
+<style>
+  body{font-family:Arial, sans-serif; background:#FEFAEF; margin:0; padding:20px;}
+  .wrap{max-width:1000px; margin:0 auto;}
+  .card{background:#fff; border:1px solid #bbb; box-shadow:0 4px 12px rgba(0,0,0,0.15); border-radius:12px; padding:20px; margin-bottom:16px;}
+  h1,h2{margin-top:0; color:#67595e;}
+  .sub{color:#555; font-size:13px; margin-bottom:10px;}
+  .row{display:flex; flex-wrap:wrap; gap:12px;}
+  .field{flex:1 1 220px; min-width:200px; display:flex; flex-direction:column;}
+  .field label{font-size:12px; font-weight:600; margin-bottom:4px;}
+  .control{padding:10px; border:1px solid #ccc; border-radius:8px; font:inherit;}
+  textarea.control{min-height:80px; resize:vertical;}
+  button{padding:10px 12px; border-radius:8px; border:none; cursor:pointer; font-weight:600;}
+  button.primary{background:#67595e; color:#fff;}
+  button.secondary{background:#a49393; color:#fff;}
+  .goal-item{border:1px solid #eee; border-radius:8px; padding:12px; margin:8px 0;}
+
+  /* Donut layout */
+  .chart-wrap{position:relative; width:100%; height:360px;}
+  #balanceChart{position:absolute; inset:0; width:100% !important; height:100% !important;}
+  #insight{margin-top:8px; padding:8px; border:1px solid #e2ddeb; border-radius:8px; background:#faf7fb; display:none;}
+  #donutEncourage{margin-top:8px; font-size:13px; color:#333;}
+
+  /* Snapshot */
+  .snapshot-grid{display:flex; flex-wrap:wrap; gap:12px; margin-top:8px;}
+  .snap{flex:1 1 140px; border-radius:8px; padding:12px; text-align:center; border:1px solid #ddd;}
+  .snap strong{display:block; font-size:18px; color:#333;}
+  .snap.green{background:#dff5e3; border-color:#c8e8cf;}   /* on track */
+  .snap.yellow{background:#fff8cc; border-color:#f3eaa8;}  /* caution */
+  .snap.red{background:#ffe0e0; border-color:#f2caca;}     /* past due */
+  .snap.soft1{background:#e8e8ff; border-color:#d4d4f6;}   /* completed */
+  .snap.soft2{background:#f3f3f3; border-color:#e5e5e5;}   /* total */
+
+  /* Active Goals controls */
+  .tools{display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:8px;}
+  .tools .field{min-width:180px;}
+/* Align cloud buttons with the Sign in card */
+#cloudCard div {
+  display: flex;
+  justify-content: flex-end;   /* push them to the right */
+  gap: 8px;                    /* even space between buttons */
+}
+#cloudCard button {
+  min-width: 140px;            /* consistent size */
+}
+
+/* Align Cloud buttons on desktop; keep mobile natural */
+#cloudActions { justify-content: flex-end; }
+@media (max-width: 640px){
+  #cloudActions { justify-content: flex-start; }
+}
+
+</style>
+<script src="index.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Welcome -->
+  <div class="card">
+    <h1 id="welcomeTitle">Welcome!</h1>
+    <div class="sub" id="welcomeSub">Set your name once; we will remember it next time.</div>
+    <div id="nameEdit">
+      <div class="row">
+        <div class="field" style="max-width:320px">
+          <label>Your name</label>
+          <input id="nameInput" class="control" type="text" placeholder="Your name">
+        </div>
+        <div class="field" style="flex:0 0 auto; min-width:auto; align-self:flex-end">
+          <button class="primary" id="saveNameBtn" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div class="sub" id="cloudStatus"></div>
+<div class="row" id="cloudActions" style="gap:8px; margin-top:6px">
+  <button id="cloudSave" class="secondary" type="button">Save to Cloud</button>
+  <button id="cloudLoad" class="secondary" type="button">Load from Cloud</button>
+</div>
+
+<!-- Sign-in UI -->
+<div class="card" id="authCard">
+  <h2>Sign in to sync</h2>
+  <div class="row" style="gap:8px; align-items:flex-end; flex-wrap:wrap; margin:6px 0">
+    <div class="field" style="max-width:260px">
+      <label>Your email (for sign-in)</label>
+      <input id="authEmail" class="control" type="email" placeholder="you@example.com">
+    </div>
+    <button id="sendLinkBtn" class="primary" type="button">Email me a magic link</button>
+    <div class="sub" id="authStatus"></div>
+  </div>
+</div>
+
+<!-- Cloud controls (shown only when signed in) -->
+
+
+
+  <!-- Weekly Snapshot (under Welcome) -->
+  <div class="card">
+    <h2>Weekly Snapshot</h2>
+    <div id="snapshot" class="snapshot-grid"></div>
+    <div id="encourage" class="sub" style="margin-top:8px"></div>
+  </div>
+
+  <!-- SMART Goal Builder -->
+  <div class="card">
+    <h2>SMART Goal Builder</h2>
+    <div class="row">
+      <div class="field">
+        <label>Category</label>
+        <select id="category" class="control">
+          <option>Career</option>
+          <option>Finances</option>
+          <option>Health</option>
+          <option>Relationships</option>
+          <option>Personal Growth</option>
+          <option>Creativity</option>
+          <option>Spirituality</option>
+          <option>Home</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Title</label>
+        <input id="title" class="control" placeholder="e.g., Walk 30 minutes 5x/week">
+      </div>
+      <div class="field">
+        <label>Due Date</label>
+        <input id="due" type="date" class="control">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field" style="flex:1 1 420px">
+        <label>Description</label>
+        <textarea id="description" class="control" placeholder="Brief details about the goal"></textarea>
+      </div>
+      <div class="field" style="flex:1 1 420px">
+        <label>Why is this important?</label>
+        <textarea id="why" class="control" placeholder="Your motivation and purpose"></textarea>
+      </div>
+    </div>
+
+    <div class="row" style="justify-content:flex-end; gap:8px">
+      <button id="addBtn" class="primary" type="button">Add Goal</button>
+      <button id="clearBtn" class="secondary" type="button">Clear</button>
+    </div>
+  </div>
+
+  <!-- Active Goals -->
+  <div class="card">
+    <h2>Active Goals</h2>
+
+    <!-- Search + Sort tools -->
+    <div class="tools">
+      <div class="field" style="max-width:260px">
+        <label>Search</label>
+        <input id="searchInput" class="control" placeholder="Title, category, description, why">
+      </div>
+      <div class="field" style="max-width:220px">
+        <label>Sort by</label>
+        <select id="sortSelect" class="control">
+          <option value="dueSoon">Due date (soonest first)</option>
+          <option value="category">Category (A to Z)</option>
+          <option value="title">Title (A to Z)</option>
+          <option value="status">Status (Active before Complete)</option>
+        </select>
+      </div>
+      <div class="field" style="flex:0 0 auto; min-width:auto">
+        <button id="clearSearch" class="secondary" type="button">Clear Filters</button>
+      </div>
+    </div>
+
+    <div id="goalList"></div>
+    <div id="goalEmpty" class="sub">(no active goals)</div>
+  </div>
+
+  <!-- Life Balance (Donut) -->
+  <div class="card">
+    <h2>Life Balance</h2>
+    <div class="sub">This visual helps you spot focus areas. Hover slices to see counts. Click a slice for a quick insight. Use the toggle to include completed goals.</div>
+    <div class="chart-wrap"><canvas id="balanceChart"></canvas></div>
+    <label class="sub" style="display:flex;align-items:center;gap:6px;margin-top:8px">
+      <input type="checkbox" id="includeCompleted"> Include completed in chart
+    </label>
+    <div id="insight"></div>
+    <div id="donutEncourage"></div>
+  </div>
+
+<!-- Daily Journal -->
+<div class="card">
+  <h2>Daily Journal</h2>
+
+  <div class="row">
+    <div class="field" style="max-width:200px">
+      <label>Date</label>
+      <input id="jDate" type="date" class="control">
+    </div>
+    <div class="field" style="max-width:240px">
+      <label>Mood</label>
+      <input id="jMood" class="control" placeholder="e.g., Grateful, Focused">
+    </div>
+  </div>
+
+  <!-- Reduced margin under Reflection -->
+  <div class="field" style="margin-bottom:2px">
+  <label>Reflection</label>
+  <textarea id="jText" class="control" 
+    style="margin-bottom:4px; resize:vertical"
+    placeholder="What energized you today? What was one small win?"></textarea>
+</div>
+
+ <div class="row" style="justify-content:flex-end; margin-bottom:6px">
+  <button id="jSave" class="primary" type="button">Save Entry</button>
+</div>
+
+  <!-- Moved Sort control BELOW Save button -->
+  <div class="row" style="gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:8px">
+    <div class="field" style="max-width:220px">
+      <label>Sort by</label>
+      <select id="jSort" class="control">
+        <option value="date_newest">Date (newest first)</option>
+        <option value="date_oldest">Date (oldest first)</option>
+        <option value="mood_az">Mood (A → Z)</option>
+        <option value="mood_za">Mood (Z → A)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="sub" style="margin-top:10px">Recent entries</div>
+  <div id="jList"></div>
+</div>
+
+<!-- Vision Board -->
+<div class="card" id="visionCard">
+  <h2>Vision Board</h2>
+
+  <div class="row">
+    <div class="field" style="flex:2">
+      <label>Image URL</label>
+      <input id="vbUrl" class="control" placeholder="https://example.com/image.jpg">
+    </div>
+    <div class="field" style="flex:1">
+      <label>Caption</label>
+      <input id="vbCaption" class="control" placeholder="My Dream Life">
+    </div>
+  </div>
+
+  <div class="row" style="justify-content:flex-end; margin-bottom:8px">
+    <button id="vbAdd" class="primary" type="button">Add to Board</button>
+  </div>
+
+  <!-- Responsive grid -->
+  <div id="vbGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px"></div>
+</div>
+
+
+  <!-- Completed Goals -->
+  <div class="card" id="completedCard" style="display:none">
+    <h2>Completed Goals</h2>
+    <div id="completedList"></div>
+    <div id="completedEmpty" class="sub">(no completed goals)</div>
+  </div>
+
+</div>
+
+<style>#authCard{display:block !important}</style>
+
+<!--LOOK HERE FOR BEGINNING OF APP CODE
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Supabase client (keep this active) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
